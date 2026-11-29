@@ -119,6 +119,26 @@ WARN victory_gpu::memguard: memory guard: a compile is put off
 
 看三件事：`pipeline failures`（应为 0）、`free_commit_mb`（应远大于 0）、`left out on purpose`（会一直有，正常）。
 
-## 六、许可
+## 六、两个容易踩的补充坑
+
+### 6.1 别照抄 fork 启动脚本里的纹理预算开关
+
+`scripts/play-foxhound.ps1` 里那套 `VICTORY_TEXTURE_CATCHUP=0`、`VICTORY_TEXSPK_PASS_MS=8`、
+`VICTORY_TEXTURE_STAGE_MS=32`、`VICTORY_QUEUE_HOST_TEXTURES=0` 是给它的 `THIN=1` 提交线路径调的。
+在 `THIN=0` 下叠加会上来就是**大片白色**（纹理没上传完就被丢掉）。本仓库的 `play.cmd` 不含它们。
+
+### 6.2 帧生成会把显存顶穿，用 `VICTORY_FRAMEGEN_ROOM_RESERVE=1`
+
+开帧生成后如果看到 NVIDIA 反复刷：
+
+```
+[streamline] Exceeded VRAM budget, various performance issues including stuttering can be expected
+memory now: the card's own 7957 MB in use of a budget of 7131 MB
+```
+
+那是帧生成的插值缓冲把 8 GB 顶爆了（会持续卡顿，帧生成还会不断被关掉重开）。
+加 `--set VICTORY_FRAMEGEN_ROOM_RESERVE=1` 后同一场景：超预算警告 663 → **0**，显存 7.96 → **6.41 GB**。
+
+## 七、许可
 
 本仓库的脚本与文档为 MIT。VIctory / foxhound 是 GPL-3.0-or-later，属于原作者。游戏及其资源版权属于其权利人，本仓库不包含、不链接。
