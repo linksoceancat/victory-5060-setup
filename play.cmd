@@ -41,7 +41,8 @@ rem miss path; 1536 MiB is the render-target reserve an 8 GB card can spare.
   --set VICTORY_TITLE_FPS=59 ^
   --set VICTORY_TEXTURE_ROOM_PERCENT=75 ^
   --set VICTORY_CARD_ROOM_FOR_TARGETS_MB=768 ^
-  --set VICTORY_SAMPLED_EVICT=1
+  --set VICTORY_SAMPLED_EVICT=1 ^
+  --set VICTORY_INDIRECT_MERGE=1
 
 exit /b %errorlevel%
 
