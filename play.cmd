@@ -27,13 +27,15 @@ rem --- the working 8 GB configuration ---------------------------------------
 rem THIN=0 is what makes a 3D picture; ASYNC_SUBMIT=1 is what frame generation
 rem needs while THIN=0; ALIAS_TARGETS=0 removes the coloured sparkle on
 rem reflections (upstream issue #1976); RAYMISS_KEEP=1 gives reflection rays a
-rem miss path; 1536 MiB is the render-target reserve an 8 GB card can spare.
+rem miss path; INDIRECT_MERGE=1 joins indirect draws (2,400 -> 1,500
+rem executions a frame); FRAMEGEN_ROOM_RESERVE + TEXTURE_ROOM_PERCENT=75 +
+rem CARD_ROOM_FOR_TARGETS_MB=768 keep frame generation inside an 8 GB card,
+rem which otherwise overruns to 10 GB in a lit night scene and drops to 5 fps.
 "%~dp0victory.exe" play "%GAME%" ^
   --series-s --dlss performance --framegen 2 --fps 30 ^
   --set VICTORY_THIN=0 ^
   --set VICTORY_JOIN_PARTS=1 ^
   --set VICTORY_ASYNC_SUBMIT=1 ^
-  --set VICTORY_CARD_ROOM_FOR_TARGETS_MB=1536 ^
   --set VICTORY_RAYMISS_KEEP=1 ^
   --set VICTORY_PROMPTS=gamepad ^
   --set VICTORY_ALIAS_TARGETS=0 ^

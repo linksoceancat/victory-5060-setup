@@ -102,6 +102,9 @@ WARN victory_gpu::memguard: memory guard: a compile is put off
 | Series S / 1080p，poke | 4m39s 不崩，5.5→7.1 fps，3,092 帧 |
 | Series S / 720p + 32 GB 页面文件 + DLSS + 2X | 26 fps 渲染 / 52 显示，5,022 draws |
 | 同上 + alias 修复 | 16 fps 渲染 / 64 显示（4X），6,081 draws，丢 302 |
+| 同上，帧率上限抬到 60 | 世界内中位 **23.1** fps，p90 32.4；菜单能到 58（**上限不是瓶颈**） |
+| 同上 + `INDIRECT_MERGE=1` | indirect 执行 2,304 → **1,522**/帧，`preparing` 35.5 → 24.2 ms，同 draw 数下 +5 % |
+| 收纹理预算后，夜景重场景 | GPU 52–110 ms，**4.9 fps**，5,654 draws，显存却涨到 **10,006 MB** |
 
 ---
 
@@ -109,6 +112,8 @@ WARN victory_gpu::memguard: memory guard: a compile is put off
 
 - **每帧丢约 300 个 draw**，多数是 `ray-tracing passes without the structure builder`（结构加速器没开，光追 pass 被有意跳过）。开 `VICTORY_BVH_BUILDER=1` 可以打开，但上游说这个基线上"慢且画面是坏的"。
 - **显存贴着上限**（6.4–7.1 / 7.13 GB），纹理队列长期 `no room, new textures wait`，所以远景贴图会晚出来。
+- **夜景/灯光密集的场景会顶穿 8 GB**：实测 5,654 draws 时到一个 **10,006 / 7,131 MB** 的峰值，帧生成随后被自动关掉（`0 presents with it on`），掉到 4.9 fps；一次 compute 管线也因此失败（`0x8007000e`）。见 6.3。
+- **因此会看到缺贴图的破相**：路面上平坦的灰蓝色块、边缘惨白的植物团、前景灌木只剩三角片。不是渲染错了，是纹理 `held back for room`（实测 **7,385 个 / 5 秒**）没上卡。
 - **帧生成伪影**：基准只有 15–25 fps 时，插值帧在快速转动时会有拖影。4X/6X 更明显。
 - **反射是估算的**，不是真光追；关掉估算（`VICTORY_AMBIENT_SPECULAR=0`）更平但绝对干净。
 
@@ -119,7 +124,7 @@ WARN victory_gpu::memguard: memory guard: a compile is put off
 
 看三件事：`pipeline failures`（应为 0）、`free_commit_mb`（应远大于 0）、`left out on purpose`（会一直有，正常）。
 
-## 六、两个容易踩的补充坑
+## 六、几个容易踩的补充坑
 
 ### 6.1 别照抄 fork 启动脚本里的纹理预算开关
 
@@ -138,6 +143,38 @@ memory now: the card's own 7957 MB in use of a budget of 7131 MB
 
 那是帧生成的插值缓冲把 8 GB 顶爆了（会持续卡顿，帧生成还会不断被关掉重开）。
 加 `--set VICTORY_FRAMEGEN_ROOM_RESERVE=1` 后同一场景：超预算警告 663 → **0**，显存 7.96 → **6.41 GB**。
+
+### 6.3 重场景还会顶穿，并且会以"缺贴图"的形式表现出来
+
+上一节那个 reserve 只管住帧生成自己的缓冲。**灯光密集的夜景**另有它自己的量：
+
+```
+memory now: the card's own 10006 MB in use of a budget of 7131 MB
+the texture queue's room: 7851 MB in use ... = 7470 MB against a line of 5348 MB
+texture slots ... 7385 held back for room          <- 5 秒内
+DLSS Frame Generation: 0 presents with it on, 53 off
+pipeline failures: 1 host pipelines failed (1 compute 0x8007000e)
+```
+
+两件事同时发生，而且是同一个根因：
+
+1. 纹理上不了卡，画面出现**平坦的灰蓝色块 / 惨白的植物团 / 只剩三角片的前景灌木**（默认中性纹理）；
+2. 显存超预算后驱动来回换页，帧生成自动关闭，帧率掉到 5 fps 以下，最后可能 `0x8007000e`。
+
+本仓库的 `play.cmd` 用三处预算把它压住（同一场景 10.0 → 6.0 GB）：
+
+| 开关 | 作用 |
+| --- | --- |
+| `VICTORY_TEXTURE_ROOM_PERCENT=75` | 纹理预算从默认 80 % 降到 75 % |
+| `VICTORY_CARD_ROOM_FOR_TARGETS_MB=768` | 渲染目标预留 1,536 → 768 MiB |
+| `VICTORY_SAMPLED_EVICT=1` | 允许回收"被按索引采样的槽"占着的纹理（默认一律不回收，长会话只进不出） |
+
+代价是远景贴图更晚出现，重场景仍会偶发缺贴。
+
+**下一个候选（本机尚未测出结论）**：`--set VICTORY_LEVELS_ON_DEMAND=1`。
+上游实测"只给游戏真正持有的 mip 层分配显存"，省 2.2–3.0 GB，正好是这个超出的量级。开关在
+v2026.11.29.01 的二进制里确实存在（`LEVELS_ON_DEMAND` / `HELD_LEVELS` 字符串均在），
+但本机还没跑进世界读数，所以 `play.cmd` 里没开。要试就自己加一行。
 
 ## 七、许可
 
