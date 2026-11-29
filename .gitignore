@@ -1,0 +1,14 @@
+# victory.exe and anything the runtime writes stay out of the repo
+victory.exe
+*.exe
+*.dll
+*.pdb
+*.log
+
+# runtime caches / saves / NVIDIA or AMD files
+cache/
+data/
+logs/
+nvidia-sdk/
+fidelityfx/
+D3D12/

@@ -1,0 +1,12 @@
+# F1 菜单保存的设置（示例）
+# 放到 %LOCALAPPDATA%\victory\victory-settings.txt 即可生效，
+# 每次启动会覆盖命令行里的同名项。
+
+# Series S 内部画面：960x540 更糊但更快，1280x720 是这套配置的默认
+VICTORY_MENU_S_RES=1280x720
+
+# 帧生成倍数：2 最稳，3/4 更顺但插值伪影更明显（F1 里可实时改）
+VICTORY_MENU_FRAMEGEN=2
+
+# DLSS 档位：performance / balanced / quality
+VICTORY_MENU_DLSS=performance
