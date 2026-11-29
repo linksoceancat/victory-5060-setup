@@ -35,6 +35,7 @@ rem miss path; 1536 MiB is the render-target reserve an 8 GB card can spare.
   --set VICTORY_ASYNC_SUBMIT=1 ^
   --set VICTORY_CARD_ROOM_FOR_TARGETS_MB=1536 ^
   --set VICTORY_RAYMISS_KEEP=1 ^
+  --set VICTORY_PROMPTS=gamepad ^
   --set VICTORY_ALIAS_TARGETS=0
 
 exit /b %errorlevel%
