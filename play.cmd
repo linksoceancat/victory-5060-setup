@@ -23,6 +23,12 @@ if not exist "%~dp0victory.exe" (
   exit /b 2
 )
 
+rem --- untested next lever (README 6.3) --------------------------------------
+rem LEVELS_ON_DEMAND allocates only the mip levels the game actually holds;
+rem upstream reports 2.2-3.0 GB saved. Off by default: not yet measured on this
+rem card. Remove "rem " below to A/B it against the working configuration.
+rem set "EXTRA=--set VICTORY_LEVELS_ON_DEMAND=1"
+
 rem --- the working 8 GB configuration ---------------------------------------
 rem THIN=0 is what makes a 3D picture; ASYNC_SUBMIT=1 is what frame generation
 rem needs while THIN=0; ALIAS_TARGETS=0 removes the coloured sparkle on
@@ -44,7 +50,8 @@ rem which otherwise overruns to 10 GB in a lit night scene and drops to 5 fps.
   --set VICTORY_TEXTURE_ROOM_PERCENT=75 ^
   --set VICTORY_CARD_ROOM_FOR_TARGETS_MB=768 ^
   --set VICTORY_SAMPLED_EVICT=1 ^
-  --set VICTORY_INDIRECT_MERGE=1
+  --set VICTORY_INDIRECT_MERGE=1 ^
+  %EXTRA%
 
 exit /b %errorlevel%
 

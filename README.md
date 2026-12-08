@@ -173,8 +173,26 @@ pipeline failures: 1 host pipelines failed (1 compute 0x8007000e)
 
 **下一个候选（本机尚未测出结论）**：`--set VICTORY_LEVELS_ON_DEMAND=1`。
 上游实测"只给游戏真正持有的 mip 层分配显存"，省 2.2–3.0 GB，正好是这个超出的量级。开关在
-v2026.11.29.01 的二进制里确实存在（`LEVELS_ON_DEMAND` / `HELD_LEVELS` 字符串均在），
-但本机还没跑进世界读数，所以 `play.cmd` 里没开。要试就自己加一行。
+v2026.11.29.01 的二进制里确实存在（`LEVELS_ON_DEMAND` / `HELD_LEVELS` 字符串均在）。
+`play.cmd` 已预置好（默认注释掉），取消这一行的 `rem` 即可开始 A/B：
+
+```bat
+rem set "EXTRA=--set VICTORY_LEVELS_ON_DEMAND=1"
+```
+
+**测法**：进同一个夜景重场景（就是顶穿到 10,006 MB 的那个），F3 开统计面板，对照下表读数。
+若显存峰值确实压下来了，第二步 A/B 是把 6.3 的三个压缩预算逐个放回默认
+（`TEXTURE_ROOM_PERCENT=80`、`CARD_ROOM_FOR_TARGETS_MB=1536`、删掉 `SAMPLED_EVICT`），
+看缺贴图（远景灰蓝色块、惨白植物团）能否随预算回涨而消失。
+
+| 读数 | 基线（当前配置） | + LEVELS_ON_DEMAND=1 |
+| --- | --- | --- |
+| `[streamline] ... MB in use of a budget of 7131` | 10,006 MB | 待测 |
+| `texture slots ... held back for room`（5 秒内） | 7,385 | 待测 |
+| `DLSS Frame Generation: N presents with it on` | 0（被自动关掉） | 待测 |
+| `pipeline failures` | 1（0x8007000e） | 待测 |
+| F3 实测 fps（夜景重场景） | 4.9 | 待测 |
+| 画面缺贴图 | 有 | 待测 |
 
 ## 七、许可
 
